@@ -73,10 +73,10 @@ func (mr *mchReqV3) Do(ctx context.Context, method string) (err error) {
 		return
 	}
 	resp, err := client(ctx).Do(req)
-	defer resp.Body.Close()
 	if err != nil {
 		return
 	}
+	defer resp.Body.Close()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return

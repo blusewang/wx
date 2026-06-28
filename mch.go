@@ -23,7 +23,6 @@ import (
 	"encoding/pem"
 	"encoding/xml"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -70,7 +69,6 @@ func MchWithCertPEM(certPEM, keyPEM []byte) MchOption {
 
 // MchWithCertRaw 使用 DER 二进制的证书和私钥
 func MchWithCertRaw(certDER, keyDER []byte) MchOption {
-	log.Println(">>>>>>>>>>")
 	return mchOptionFunc(func(ma *MchAccount) error {
 		cert, err := x509.ParseCertificate(certDER)
 		if err != nil {
@@ -83,7 +81,6 @@ func MchWithCertRaw(certDER, keyDER []byte) MchOption {
 			return fmt.Errorf("wx: 私钥解析失败: %w", err)
 		}
 		ma.privateKey = o.(*rsa.PrivateKey)
-		log.Println("privateKey:", ma.privateKey)
 		return nil
 	})
 }
@@ -141,7 +138,6 @@ type MchAccount struct {
 func NewMchAccount(mchId string, certificateOption MchOption, args ...MchOption) (ma *MchAccount) {
 	ma = &MchAccount{MchId: mchId}
 
-	log.Println(">>>>>")
 	// 1. 证书必填
 	if ma.Err = certificateOption.apply(ma); ma.Err != nil {
 		return
