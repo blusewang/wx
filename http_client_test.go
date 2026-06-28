@@ -42,9 +42,9 @@ func TestMt_RoundTrip(t *testing.T) {
 	})
 
 	var mch = MchAccount{
-		MchId:    "",
-		MchKeyV2: "",
-		MchKeyV3: "",
+		MchId: "",
+		keyV2: "",
+		keyV3: "",
 	}
 	mch.NewMchReq(mch_api.PayOrderQuery)
 }

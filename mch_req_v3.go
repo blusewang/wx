@@ -36,7 +36,6 @@ type mchReqV3 struct {
 	api      mch_api_v3.MchApiV3
 	sendData interface{}
 	res      interface{}
-	err      error
 }
 
 // Send 填充POST里的Body数据
@@ -53,13 +52,8 @@ func (mr *mchReqV3) Bind(data interface{}) IMchV3Requester {
 
 // Do 执行
 func (mr *mchReqV3) Do(ctx context.Context, method string) (err error) {
-	if mr.err != nil {
-		return mr.err
-	}
-	if len(mr.account.platformCert) == 0 && mr.api != "certificates" {
-		if err = mr.account.DownloadV3Cert(ctx); err != nil {
-			return
-		}
+	if mr.account.Err != nil {
+		return mr.account.Err
 	}
 	var buf = new(bytes.Buffer)
 	if mr.sendData != nil {
@@ -110,14 +104,8 @@ func (mr *mchReqV3) Do(ctx context.Context, method string) (err error) {
 
 // Upload 上传图片视频
 func (mr *mchReqV3) Upload(ctx context.Context, fileName string, raw []byte) (err error) {
-	if mr.err != nil {
-		return mr.err
-	}
-	// 准备证书
-	if len(mr.account.platformCert) == 0 {
-		if err = mr.account.DownloadV3Cert(ctx); err != nil {
-			return
-		}
+	if mr.account.Err != nil {
+		return mr.account.Err
 	}
 	// 准备描述
 	s := sha256.New()
@@ -186,22 +174,14 @@ func (mr *mchReqV3) Upload(ctx context.Context, fileName string, raw []byte) (er
 }
 
 func (mr *mchReqV3) sign(request *http.Request, body []byte) (err error) {
-	if mr.err != nil {
-		return mr.err
+	if mr.account.Err != nil {
+		return mr.account.Err
 	}
 	request.Header.Set("User-Agent", "Mozilla/5.0 Guandb/1.0 (SDK)")
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
-	if len(mr.account.platformCert) > 0 {
-		cert, err := mr.account.GetCertificate(request.Context())
-		if err != nil {
-			return err
-		}
-		if cert == nil {
-			log.Println("client have certificate, but no available platform certificate. can't sign")
-		} else {
-			request.Header.Set("Wechatpay-Serial", fmt.Sprintf("%X", cert.SerialNumber))
-		}
+	if mr.account.credential != nil {
+		request.Header.Set("Wechatpay-Serial", mr.account.credential.SignSerial())
 	}
 	if body == nil {
 		body = make([]byte, 0)

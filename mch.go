@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -32,51 +33,152 @@ import (
 	"github.com/blusewang/wx/mch_api_v3"
 )
 
-// MchAccount 商户账号
-type MchAccount struct {
-	MchId          string
-	MchKeyV2       string
-	MchKeyV3       string
-	certTls        tls.Certificate              // 我的证书 tls版 用于传输
-	certX509       *x509.Certificate            // 我的证书 x509版 用于辅助加解密
-	privateKey     *rsa.PrivateKey              // 我的Key
-	publicKeyWxPay *rsa.PublicKey               // 加密银行卡信息时用的微信支付的公钥
-	platformCert   map[string]*x509.Certificate // 平台证书缓存
-	Err            error
-	lastUpdateTime time.Time
+// MchOption 商户配置选项
+type MchOption interface {
+	apply(ma *MchAccount) error
 }
 
-// NewMchAccount 实例化商户账号
-func NewMchAccount(ctx context.Context, mchId string, key2 *string, key3 string, cert, key, pubKey []byte, platformCerts [][]byte) (ma *MchAccount) {
-	ma = &MchAccount{
-		MchId:        mchId,
-		MchKeyV3:     key3,
-		platformCert: make(map[string]*x509.Certificate),
-	}
-	if key2 != nil {
-		ma.MchKeyV2 = *key2
-	}
-	if ma.certX509, ma.Err = x509.ParseCertificate(cert); ma.Err != nil {
-		log.Println(ma.Err)
-		return
-	}
-	var o any
-	o, ma.Err = x509.ParsePKCS8PrivateKey(key)
-	if ma.Err != nil {
-		return
-	}
-	ma.privateKey = o.(*rsa.PrivateKey)
-	ma.certTls.Certificate = [][]byte{cert}
-	ma.certTls.PrivateKey = key
-	ma.publicKeyWxPay, ma.Err = x509.ParsePKCS1PublicKey(pubKey)
-	for i := range platformCerts {
-		_c, err := x509.ParseCertificate(platformCerts[i])
+type mchOptionFunc func(*MchAccount) error
+
+func (f mchOptionFunc) apply(ma *MchAccount) error { return f(ma) }
+
+// MchWithCertPEM 使用 PEM 格式的证书和私钥
+func MchWithCertPEM(certPEM, keyPEM []byte) MchOption {
+	return mchOptionFunc(func(ma *MchAccount) error {
+		certDER, _ := pem.Decode(certPEM)
+		if certDER == nil {
+			return fmt.Errorf("wx: 证书PEM解析失败")
+		}
+		cert, err := x509.ParseCertificate(certDER.Bytes)
 		if err != nil {
+			return fmt.Errorf("wx: 证书解析失败: %w", err)
+		}
+		ma.certX509 = cert
+
+		keyDER, _ := pem.Decode(keyPEM)
+		if keyDER == nil {
+			return fmt.Errorf("wx: 私钥PEM解析失败")
+		}
+		o, err := x509.ParsePKCS8PrivateKey(keyDER.Bytes)
+		if err != nil {
+			return fmt.Errorf("wx: 私钥解析失败: %w", err)
+		}
+		ma.privateKey = o.(*rsa.PrivateKey)
+		return nil
+	})
+}
+
+// MchWithCertRaw 使用 DER 二进制的证书和私钥
+func MchWithCertRaw(certDER, keyDER []byte) MchOption {
+	log.Println(">>>>>>>>>>")
+	return mchOptionFunc(func(ma *MchAccount) error {
+		cert, err := x509.ParseCertificate(certDER)
+		if err != nil {
+			return fmt.Errorf("wx: 证书解析失败: %w", err)
+		}
+		ma.certX509 = cert
+
+		o, err := x509.ParsePKCS8PrivateKey(keyDER)
+		if err != nil {
+			return fmt.Errorf("wx: 私钥解析失败: %w", err)
+		}
+		ma.privateKey = o.(*rsa.PrivateKey)
+		log.Println("privateKey:", ma.privateKey)
+		return nil
+	})
+}
+
+// MchWithCertFilePath 使用 PEM 文件路径的证书和私钥
+func MchWithCertFilePath(certPath, keyPath string) MchOption {
+	return mchOptionFunc(func(ma *MchAccount) error {
+		certPEM, err := os.ReadFile(certPath)
+		if err != nil {
+			return fmt.Errorf("wx: 读取证书文件失败 %s: %w", certPath, err)
+		}
+		keyPEM, err := os.ReadFile(keyPath)
+		if err != nil {
+			return fmt.Errorf("wx: 读取私钥文件失败 %s: %w", keyPath, err)
+		}
+		return MchWithCertPEM(certPEM, keyPEM).apply(ma)
+	})
+}
+
+// MchWithV2Secret 设置 API V2 密钥
+func MchWithV2Secret(secret string) MchOption {
+	return mchOptionFunc(func(ma *MchAccount) error {
+		ma.keyV2 = secret
+		return nil
+	})
+}
+
+// MchWithV3Secret 设置 API V3 密钥
+func MchWithV3Secret(secret string) MchOption {
+	return mchOptionFunc(func(ma *MchAccount) error {
+		ma.keyV3 = secret
+		return nil
+	})
+}
+
+// MchAccount 商户账号
+type MchAccount struct {
+	MchId      string
+	keyV2      string
+	keyV3      string
+	certX509   *x509.Certificate // 我的证书 x509版 用于辅助加解密
+	privateKey *rsa.PrivateKey   // 我的Key
+	credential *MchCredential    // V3 证书管理器（公钥模式或平台证书模式）
+	Err        error             // 构造期间的错误
+}
+
+// NewMchAccount 实例化商户账号（链式调用，错误通过 ma.Err 获取）
+//
+// 必填：mchId + certificateOption（证书+私钥）
+// 证书管理（二选一，都传则公钥优先）：
+//   - WithPublicKey(pubKey, pubKeyId)         —— 公钥模式
+//   - WithPlatformCertificates(ctx, certs)    —— 平台证书模式
+//
+// 可选：WithV2Secret、WithV3Secret（至少传一个）
+func NewMchAccount(mchId string, certificateOption MchOption, args ...MchOption) (ma *MchAccount) {
+	ma = &MchAccount{MchId: mchId}
+
+	log.Println(">>>>>")
+	// 1. 证书必填
+	if ma.Err = certificateOption.apply(ma); ma.Err != nil {
+		return
+	}
+
+	// 2. 注入可选参数
+	for _, opt := range args {
+		if ma.Err = opt.apply(ma); ma.Err != nil {
 			return
 		}
-		ma.platformCert[fmt.Sprintf("%X", _c.SerialNumber)] = _c
 	}
-	ma.Err = ma.DownloadV3Cert(ctx)
+
+	// 3. 最低可用性检查：V2/V3 密钥至少有一个
+	if ma.keyV2 == "" && ma.keyV3 == "" {
+		ma.Err = fmt.Errorf("wx: 至少需要配置 V2 密钥或 V3 密钥")
+		return
+	}
+
+	// 4. V3 证书管理器：公钥和平台证书必须有一个
+	if ma.credential == nil {
+		ma.Err = fmt.Errorf("wx: 必须配置 WithPublicKey 或 WithPlatformCertificates")
+		return
+	}
+
+	// 5. 平台证书模式 → 触发首次下载
+	//    公钥和平台证书都传了 → 公钥优先，忽略平台证书
+	if ma.credential.publicKey == nil {
+		if ma.keyV3 == "" {
+			ma.Err = fmt.Errorf("wx: 平台证书模式需要配置 V3 密钥")
+			return
+		}
+		if ma.credential.initCtx != nil {
+			ma.Err = ma.downloadV3Cert(ma.credential.initCtx)
+			ma.credential.initCtx = nil // 释放
+		}
+	}
+
 	return
 }
 
@@ -143,7 +245,10 @@ func (ma MchAccount) DecryptRefundNotify(rn mch_api.RefundNotify) (body mch_api.
 	if err != nil {
 		return
 	}
-	block, err := aes.NewCipher([]byte(fmt.Sprintf("%x", md5.Sum([]byte(ma.MchKeyV2)))))
+	block, err := aes.NewCipher([]byte(fmt.Sprintf("%x", md5.Sum([]byte(ma.keyV2)))))
+	if err != nil {
+		return
+	}
 	length := len(raw)
 	size := block.BlockSize()
 	decrypted := make([]byte, len(raw))
@@ -158,7 +263,11 @@ func (ma MchAccount) DecryptRefundNotify(rn mch_api.RefundNotify) (body mch_api.
 
 // RsaEncrypt 机要信息加密V2
 func (ma MchAccount) RsaEncrypt(plain string) (out string) {
-	raw, err := rsa.EncryptOAEP(sha1.New(), rand2.Reader, ma.publicKeyWxPay, []byte(plain), nil)
+	pk := ma.credential.PublicKey()
+	if pk == nil {
+		return
+	}
+	raw, err := rsa.EncryptOAEP(sha1.New(), rand2.Reader, pk, []byte(plain), nil)
 	if err != nil {
 		return
 	}
@@ -167,12 +276,12 @@ func (ma MchAccount) RsaEncrypt(plain string) (out string) {
 }
 
 // RsaEncryptV3 机要信息加密V3
-func (ma MchAccount) RsaEncryptV3(ctx context.Context, plain string) (out string) {
-	var pk, err = ma.GetCertificate(ctx)
-	if err != nil {
+func (ma MchAccount) RsaEncryptV3(plain string) (out string) {
+	pk := ma.credential.PublicKey()
+	if pk == nil {
 		return
 	}
-	raw, err := rsa.EncryptOAEP(sha1.New(), rand2.Reader, pk.PublicKey.(*rsa.PublicKey), []byte(plain), nil)
+	raw, err := rsa.EncryptOAEP(sha1.New(), rand2.Reader, pk, []byte(plain), nil)
 	if err != nil {
 		return
 	}
@@ -197,7 +306,7 @@ func (ma MchAccount) DecryptAES256GCM(nonce, associatedData, ciphertext string) 
 	if err != nil {
 		return
 	}
-	block, err := aes.NewCipher([]byte(ma.MchKeyV3))
+	block, err := aes.NewCipher([]byte(ma.keyV3))
 	if err != nil {
 		return
 	}
@@ -210,23 +319,23 @@ func (ma MchAccount) DecryptAES256GCM(nonce, associatedData, ciphertext string) 
 }
 
 func (ma MchAccount) signMd5(obj interface{}) string {
-	return fmt.Sprintf("%X", md5.Sum([]byte(mapSortByKey(obj2map(obj))+"&key="+ma.MchKeyV2)))
+	return fmt.Sprintf("%X", md5.Sum([]byte(mapSortByKey(obj2map(obj))+"&key="+ma.keyV2)))
 }
 
 func (ma MchAccount) signHmacSha256(obj interface{}) string {
-	hm := hmac.New(sha256.New, []byte(ma.MchKeyV2))
-	hm.Write([]byte(mapSortByKey(obj2map(obj)) + "&key=" + ma.MchKeyV2))
+	hm := hmac.New(sha256.New, []byte(ma.keyV2))
+	hm.Write([]byte(mapSortByKey(obj2map(obj)) + "&key=" + ma.keyV2))
 	return fmt.Sprintf("%X", hm.Sum(nil))
 }
 
 func (ma MchAccount) orderSign(data map[string]interface{}) string {
-	return fmt.Sprintf("%X", md5.Sum([]byte(mapSortByKey(data)+"&key="+ma.MchKeyV2)))
+	return fmt.Sprintf("%X", md5.Sum([]byte(mapSortByKey(data)+"&key="+ma.keyV2)))
 }
 
 func (ma MchAccount) newPrivateClient(ctx context.Context) (cli *http.Client, err error) {
 	cli = client(ctx)
 	cli.Transport.(*mt).t.TLSClientConfig = &tls.Config{
-		Certificates: []tls.Certificate{ma.certTls},
+		Certificates: []tls.Certificate{{Certificate: [][]byte{ma.certX509.Raw}, PrivateKey: ma.privateKey}},
 	}
 	cli.Transport.(*mt).t.DisableCompression = true
 	return
@@ -237,34 +346,29 @@ func (ma MchAccount) NewMchReqV3(api mch_api_v3.MchApiV3) IMchV3Requester {
 	return new(mchReqV3{account: ma, api: api})
 }
 
-// GetCertificate 获取证书
+// GetCertificate 获取平台证书（平台证书模式下返回最晚过期的证书）
 func (ma MchAccount) GetCertificate(ctx context.Context) (cert *x509.Certificate, err error) {
-	if len(ma.platformCert) == 0 || ma.lastUpdateTime.Add(1*time.Hour).Before(time.Now()) {
-		if err = ma.DownloadV3Cert(ctx); err != nil {
-			return
+	cred := ma.credential
+	if cred == nil {
+		return nil, nil
+	}
+	// 平台证书为空或过期 → 触发下载
+	if len(cred.certs) == 0 || (cred.lastUpdate.Unix() > 0 && cred.lastUpdate.Add(1*time.Hour).Before(time.Now())) {
+		if err = ma.downloadV3Cert(ctx); err != nil {
+			return nil, err
 		}
 	}
-	for s := range ma.platformCert {
-		if ma.platformCert[s].NotAfter.Before(time.Now().AddDate(0, 0, -1)) {
-			delete(ma.platformCert, s)
-		} else if cert == nil {
-			cert = ma.platformCert[s]
-		} else {
-			if ma.platformCert[s].NotAfter.After(cert.NotAfter) {
-				cert = ma.platformCert[s]
-			}
-		}
-	}
-	return
+	return cred.bestCert(), nil
 }
 
-// DownloadV3Cert 获取微信支付官方证书
-func (ma MchAccount) DownloadV3Cert(ctx context.Context) (err error) {
+// downloadV3Cert 获取微信支付官方证书（内部方法）
+func (ma MchAccount) downloadV3Cert(ctx context.Context) (err error) {
 	var res mch_api_v3.OtherCertificatesResp
 	err = ma.NewMchReqV3(mch_api_v3.OtherCertificates).Bind(&res).Do(ctx, http.MethodGet)
 	if err != nil {
 		return
 	}
+	var certs []*x509.Certificate
 	for _, item := range res.Data {
 		ct, err := ma.DecryptAES256GCM(item.EncryptCertificate.Nonce, item.EncryptCertificate.AssociatedData, item.EncryptCertificate.Ciphertext)
 		if err != nil {
@@ -275,9 +379,9 @@ func (ma MchAccount) DownloadV3Cert(ctx context.Context) (err error) {
 		if err != nil {
 			return err
 		}
-		ma.platformCert[fmt.Sprintf("%X", cert.SerialNumber)] = cert
-		ma.lastUpdateTime = time.Now()
+		certs = append(certs, cert)
 	}
+	ma.credential.mergeCerts(certs)
 	return
 }
 
@@ -293,27 +397,18 @@ func (ma MchAccount) SignBaseV3(message string) (sign string, err error) {
 	return
 }
 
-// VerifyV3 验签
+// VerifyV3 验签（委托给 MchCredential）
 func (ma MchAccount) VerifyV3(ctx context.Context, header http.Header, body []byte) (err error) {
-	if len(ma.platformCert) == 0 {
-		if err = ma.DownloadV3Cert(ctx); err != nil {
+	if ma.credential == nil {
+		return nil
+	}
+	// 平台证书模式且缓存为空 → 自动下载
+	if ma.credential.publicKey == nil && len(ma.credential.certs) == 0 {
+		if err = ma.downloadV3Cert(ctx); err != nil {
 			return
 		}
 	}
-	cert := ma.platformCert[header.Get("Wechatpay-Serial")]
-	if cert == nil {
-		log.Println("未能在缓存中匹配到对方ID的证书", header.Get("Wechatpay-Serial"))
-		return nil
-	}
-	signRaw, err := base64.StdEncoding.DecodeString(header.Get("Wechatpay-Signature"))
-	if err != nil {
-		return
-	}
-	s := sha256.New()
-	s.Write([]byte(fmt.Sprintf("%v\n%s\n%s\n",
-		header.Get("Wechatpay-Timestamp"),
-		header.Get("Wechatpay-Nonce"), string(body))))
-	return rsa.VerifyPKCS1v15(cert.PublicKey.(*rsa.PublicKey), crypto.SHA256, s.Sum(nil), signRaw)
+	return ma.credential.Verify(header, body)
 }
 
 // SignJSAPIV3 JSAPI支付订单签名
@@ -353,9 +448,10 @@ func (ma MchAccount) SignAppV3(appId, prepayId string) (out H, err error) {
 	return
 }
 
-func (ma MchAccount) PlatformCertificates() (certs []*x509.Certificate) {
-	for s := range ma.platformCert {
-		certs = append(certs, ma.platformCert[s])
+// PlatformCertificates 返回平台证书列表（用于持久化到数据库）
+func (ma MchAccount) PlatformCertificates() []*x509.Certificate {
+	if ma.credential == nil {
+		return nil
 	}
-	return
+	return ma.credential.PlatformCertificates()
 }
