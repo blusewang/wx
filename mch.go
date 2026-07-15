@@ -150,15 +150,7 @@ func NewMchAccount(mchId string, certificateOption MchOption, args ...MchOption)
 		}
 	}
 
-	// 3. 最低可用性检查：V2/V3 密钥至少有一个
-	if ma.keyV2 == "" && ma.keyV3 == "" {
-		ma.Err = fmt.Errorf("wx: 至少需要配置 V2 密钥或 V3 密钥")
-		return
-	}
-
-	// 4. V3 证书管理器：公钥和平台证书必须有一个
-	if ma.credential == nil {
-		ma.Err = fmt.Errorf("wx: 必须配置 WithPublicKey 或 WithPlatformCertificates")
+	if ma.Err = ma.Check(); ma.Err != nil {
 		return
 	}
 
@@ -176,6 +168,28 @@ func NewMchAccount(mchId string, certificateOption MchOption, args ...MchOption)
 	}
 
 	return
+}
+
+func (ma MchAccount) Check() error {
+
+	if ma.certX509 == nil && ma.privateKey == nil {
+		return fmt.Errorf("wx: 至少需要商户证书")
+	}
+
+	// 3. 最低可用性检查：V2/V3 密钥至少有一个
+	if ma.keyV2 == "" && ma.keyV3 == "" {
+		return fmt.Errorf("wx: 至少需要配置 V2 密钥或 V3 密钥")
+	}
+
+	// 4. V3 证书管理器：公钥和平台证书必须有一个
+	if ma.credential == nil {
+		return fmt.Errorf("wx: 必须配置 WithPublicKey 或 WithPlatformCertificates")
+	}
+	return nil
+}
+
+func (ma MchAccount) Key3() string {
+	return ma.keyV3
 }
 
 // NewMchReqWithApp 创建请求
