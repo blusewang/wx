@@ -10,6 +10,12 @@ const (
 	// 示例: a.NewMpReq(mp_api.ThirdPartyApiToken).SendData(data).Bind(&resp).Do(ctx)
 	// data: ThirdPartyApiTokenReq, resp: ThirdPartyApiTokenResp
 	ThirdPartyApiToken MpApi = "cgi-bin/component/api_component_token"
+	// ThirdPartyApiCreatePreAuthCode 获取预授权码（pre_auth_code），有效期1800秒
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/ticket-token/api_getpreauthcode.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyApiCreatePreAuthCode).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyApiCreatePreAuthCodeReq, resp: ThirdPartyApiCreatePreAuthCodeResp
+	// 注：本接口使用component_access_token调用
+	ThirdPartyApiCreatePreAuthCode MpApi = "cgi-bin/component/api_create_preauthcode"
 	// ThirdPartyApiQueryAuth 使用授权码换取授权信息
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty/authorization/api_query_auth.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartyApiQueryAuth).Query(query).Bind(&resp).Do(ctx)
@@ -295,6 +301,19 @@ type ThirdPartyApiTokenReq struct {
 	ComponentAppid        string `json:"component_appid"`         // 第三方平台appid
 	ComponentAppsecret    string `json:"component_appsecret"`     // 第三方平台appsecret
 	ComponentVerifyTicket string `json:"component_verify_ticket"` // ticket
+}
+
+// ThirdPartyApiCreatePreAuthCodeReq 获取预授权码请求参数
+// 示例: ThirdPartyApiCreatePreAuthCodeReq{ComponentAppid: "wx1234567890abcdef"}
+type ThirdPartyApiCreatePreAuthCodeReq struct {
+	ComponentAppid string `json:"component_appid"` // 第三方平台appid
+}
+
+// ThirdPartyApiCreatePreAuthCodeResp 获取预授权码响应
+type ThirdPartyApiCreatePreAuthCodeResp struct {
+	MpBaseResp
+	PreAuthCode string `json:"pre_auth_code"` // 预授权码
+	ExpiresIn   int    `json:"expires_in"`    // 有效期，单位：秒（通常为1800秒）
 }
 
 // ThirdPartyApiAuthorizerTokenReq 获取授权方authorizer_access_token请求参数
