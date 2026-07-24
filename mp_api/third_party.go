@@ -16,6 +16,13 @@ const (
 	// data: ThirdPartyApiCreatePreAuthCodeReq, resp: ThirdPartyApiCreatePreAuthCodeResp
 	// 注：本接口使用component_access_token调用
 	ThirdPartyApiCreatePreAuthCode MpApi = "cgi-bin/component/api_create_preauthcode"
+	// ThirdPartyFastRegisterEnterpriseWeapp 快速注册企业小程序（支持create和query两种action，支持新旧版本）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ent/api_fastregisterenterpriseweapp.html
+	// 创建示例: a.NewMpReq(mp_api.ThirdPartyFastRegisterEnterpriseWeapp).Query(map[string]string{"action": "create"}).SendData(data).Bind(&resp).Do(ctx)
+	// 查询示例: a.NewMpReq(mp_api.ThirdPartyFastRegisterEnterpriseWeapp).Query(map[string]string{"action": "query"}).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyFastRegisterEnterpriseWeappCreateData/ThirdPartyFastRegisterEnterpriseWeappQueryData, resp: ThirdPartyFastRegisterEnterpriseWeappResp
+	// 注：本接口使用component_access_token调用，新版本new_version参数必须填true
+	ThirdPartyFastRegisterEnterpriseWeapp MpApi = "wxa/component/fastregisterenterpriseweapp"
 	// ThirdPartyApiQueryAuth 使用授权码换取授权信息
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty/authorization/api_query_auth.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartyApiQueryAuth).Query(query).Bind(&resp).Do(ctx)
@@ -314,6 +321,41 @@ type ThirdPartyApiCreatePreAuthCodeResp struct {
 	MpBaseResp
 	PreAuthCode string `json:"pre_auth_code"` // 预授权码
 	ExpiresIn   int    `json:"expires_in"`    // 有效期，单位：秒（通常为1800秒）
+}
+
+// ThirdPartyFastRegisterEnterpriseWeappCreateData 快速注册企业小程序（创建）请求参数
+// code_type枚举: 1=统一社会信用代码(18位), 2=组织机构代码(9位), 3=营业执照注册号(15位)
+// 新版本new_version=true时，code_type、legal_persona_openid、legal_persona_name为非必填
+// 示例(新版本): ThirdPartyFastRegisterEnterpriseWeappCreateData{Name: "腾讯科技", Code: "91110000MA00000000", ComponentPhone: "13800138000", NewVersion: true}
+// 示例(旧版本): ThirdPartyFastRegisterEnterpriseWeappCreateData{Name: "腾讯科技", Code: "91110000MA00000000", CodeType: 1, LegalPersonaOpenid: "openid", LegalPersonaName: "张三", ComponentPhone: "13800138000", NewVersion: false}
+type ThirdPartyFastRegisterEnterpriseWeappCreateData struct {
+	Name               string `json:"name"`                 // 企业名（需与工商部门登记信息一致）；如果是"无主体名称个体工商户"则填"个体户+法人姓名"，例如"个体户张三"
+	Code               string `json:"code"`                 // 企业代码，只支持统一社会信用代码
+	CodeType           int    `json:"code_type,omitempty"`  // 企业代码类型（new_version=false时必填）
+	LegalPersonaOpenid string `json:"legal_persona_openid"` // 法人openid（new_version=false时必填）
+	LegalPersonaName   string `json:"legal_persona_name"`   // 法人姓名（new_version=false时必填）
+	ComponentPhone     string `json:"component_phone"`      // 第三方联系电话（必填）
+	NewVersion         bool   `json:"new_version"`          // 是否使用新版本（不填默认为false，新版本必须填true）
+}
+
+// ThirdPartyFastRegisterEnterpriseWeappQueryData 快速注册企业小程序（查询）请求参数
+// 示例(新版本): ThirdPartyFastRegisterEnterpriseWeappQueryData{TaskID: "6xxxxxxc209d", NewVersion: true}
+// 示例(旧版本): ThirdPartyFastRegisterEnterpriseWeappQueryData{TaskID: "6xxxxxxc209d"}
+type ThirdPartyFastRegisterEnterpriseWeappQueryData struct {
+	TaskID     string `json:"taskid"`      // 创建任务成功时返回的taskid
+	NewVersion bool   `json:"new_version"` // 是否使用新版本（不填默认为false，新版本必须填true）
+}
+
+// ThirdPartyFastRegisterEnterpriseWeappResp 快速注册企业小程序响应
+// status枚举: 0=生成任务, 1=任务超时, 2=任务已被用户拒绝, 3=用户同意创建, 4=已经发起人脸流程,
+// 5=人脸认证失败, 6=人脸认证ok, 7=人脸认证后已提交手机号码下发验证码, 8=手机验证失败,
+// 9=手机验证成功, 10=手机号验证成功后提交了创建, 11=创建失败, 12=创建成功, 13=企业信息验证通过,
+// 14=企业信息验证不通过, 1001-1008=各类上限/黑名单限制
+type ThirdPartyFastRegisterEnterpriseWeappResp struct {
+	MpBaseResp
+	TaskID       string `json:"taskid"`        // 任务id，后续query查询需要用到
+	AuthorizeURL string `json:"authorize_url"` // 给用户扫码认证的验证url
+	Status       int    `json:"status"`        // 任务状态
 }
 
 // ThirdPartyApiAuthorizerTokenReq 获取授权方authorizer_access_token请求参数
