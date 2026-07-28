@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strings"
 
 	"github.com/blusewang/wx/mp_api"
 	"github.com/google/go-querystring/query"
@@ -29,7 +30,7 @@ type MpRequester interface {
 	NoAccessToken() MpRequester
 	Download(ctx context.Context) (resp *http.Response, err error)
 	Do(ctx context.Context) (err error)
-	Upload(ctx context.Context, reader io.Reader, fileExtension string) (err error)
+	Upload(ctx context.Context) (err error)
 }
 
 // Api请求数据体
@@ -163,9 +164,7 @@ func (mp *mpReq) Do(ctx context.Context) (err error) {
 	if err != nil {
 		return
 	}
-	if resp != nil {
-		defer resp.Body.Close()
-	}
+	defer resp.Body.Close()
 	if mp.res == nil {
 		mp.res = &mp_api.MpBaseResp{}
 	}
@@ -176,7 +175,7 @@ func (mp *mpReq) Do(ctx context.Context) (err error) {
 	for i := 0; i < rv.NumField(); i++ {
 		iv := rv.Field(i)
 		if iv.Type().String() == "mp_api.MpBaseResp" {
-			if iv.FieldByName("ErrCode").Int() > 0 {
+			if iv.FieldByName("ErrCode").Int() != 0 {
 				err = errors.New(fmt.Sprintf("%v %v", iv.FieldByName("ErrCode").Int(), iv.FieldByName("ErrMsg").String()))
 				return
 			}
@@ -184,7 +183,7 @@ func (mp *mpReq) Do(ctx context.Context) (err error) {
 	}
 	bs, has := mp.res.(*mp_api.MpBaseResp)
 	if has {
-		if bs.ErrCode > 0 {
+		if bs.ErrCode != 0 {
 			err = errors.New(fmt.Sprintf("%v %v", bs.ErrCode, bs.ErrMsg))
 		}
 	}
@@ -192,9 +191,7 @@ func (mp *mpReq) Do(ctx context.Context) (err error) {
 }
 
 // Upload 上传文档。
-// reader 一个打开的文件reader。
-// fileExtension 该文件的后缀名。
-func (mp *mpReq) Upload(ctx context.Context, reader io.Reader, fileExtension string) (err error) {
+func (mp *mpReq) Upload(ctx context.Context) (err error) {
 	if mp.err != nil {
 		return mp.err
 	}
@@ -203,6 +200,10 @@ func (mp *mpReq) Upload(ctx context.Context, reader io.Reader, fileExtension str
 		if err = mp.account.TokenGuard(ctx); err != nil {
 			return
 		}
+	}
+
+	if mp.sendData == nil {
+		return errors.New("no form data")
 	}
 
 	var v url.Values
@@ -218,15 +219,20 @@ func (mp *mpReq) Upload(ctx context.Context, reader io.Reader, fileExtension str
 		mp.account.ServerHost = mp_api.ServerHostUniversal
 	}
 	var apiUrl = fmt.Sprintf("https://%v/%v?%v", mp.account.ServerHost, mp.path, v.Encode())
+
 	body := &bytes.Buffer{}
 	w := multipart.NewWriter(body)
-	wf, err := w.CreateFormFile("media", fmt.Sprintf("/tmp/%v.%v", NewRandStr(23), fileExtension))
-	if err != nil {
+
+	// 用反射遍历 sendData 结构体，构建 multipart form
+	rv := reflect.ValueOf(mp.sendData)
+	if rv.Kind() == reflect.Ptr {
+		rv = rv.Elem()
+	}
+	if err = buildMultipartForm(w, rv); err != nil {
+		_ = w.Close()
 		return
 	}
-	if _, err = io.Copy(wf, reader); err != nil {
-		return
-	}
+
 	// 关闭`w`令数据从缓冲区刷写入`body`
 	if err = w.Close(); err != nil {
 		return
@@ -249,4 +255,55 @@ func (mp *mpReq) Upload(ctx context.Context, reader io.Reader, fileExtension str
 		}
 	}
 	return
+}
+
+// buildMultipartForm 用反射遍历结构体字段，构建 multipart form。
+// MediaFieldItem 类型的字段使用 CreateFormFile 添加为文件上传字段，
+// 其他字段使用 WriteField 添加为普通表单字段。
+// fieldName 统一从 form tag 读取。
+func buildMultipartForm(w *multipart.Writer, rv reflect.Value) error {
+	for i := 0; i < rv.NumField(); i++ {
+		field := rv.Type().Field(i)
+		fv := rv.Field(i)
+
+		// 处理匿名（嵌入）字段，递归展开
+		if field.Anonymous {
+			if err := buildMultipartForm(w, fv); err != nil {
+				return err
+			}
+			continue
+		}
+
+		// 读取 form tag 作为字段名
+		tag := field.Tag.Get("form")
+		if tag == "" || tag == "-" {
+			continue
+		}
+		// 处理 omitempty：取逗号前部分作为字段名
+		fieldName := strings.Split(tag, ",")[0]
+
+		// 判断是否为 MediaFieldItem 类型 → 文件上传
+		if fv.Type() == reflect.TypeOf(mp_api.MediaFieldItem{}) {
+			// 检查零值，跳过空文件字段
+			if fv.IsZero() {
+				continue
+			}
+			item := fv.Interface().(mp_api.MediaFieldItem)
+			fileWriter, err := w.CreateFormFile(fieldName, item.FileName)
+			if err != nil {
+				return err
+			}
+			if _, err := io.Copy(fileWriter, item.Reader); err != nil {
+				return err
+			}
+		} else {
+			// 普通字段 → WriteField
+			// 处理 omitempty
+			if strings.Contains(tag, "omitempty") && fv.IsZero() {
+				continue
+			}
+			w.WriteField(fieldName, fmt.Sprintf("%v", fv.Interface()))
+		}
+	}
+	return nil
 }

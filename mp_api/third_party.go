@@ -48,6 +48,48 @@ const (
 	// 示例: a.NewMpReq(mp_api.ThirdPartyCheckNickName).SendData(data).Bind(&resp).Do(ctx)
 	// data: ThirdPartyCheckNickNameData, resp: ThirdPartyCheckNickNameResp
 	ThirdPartyCheckNickName MpApi = "cgi-bin/wxverify/checkwxverifynickname"
+	// ThirdPartySetNickName 设置小程序名称（名称未命中关键词则直接成功，命中则需审核）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_setnickname.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartySetNickName).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartySetNickNameData, resp: ThirdPartySetNickNameResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为30
+	ThirdPartySetNickName MpApi = "wxa/setnickname"
+	// ThirdPartyGetNickNameStatus 查询小程序名称审核状态
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_getnicknamestatus.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyGetNickNameStatus).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyGetNickNameStatusData, resp: ThirdPartyGetNickNameStatusResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为30
+	ThirdPartyGetNickNameStatus MpApi = "wxa/api_wxa_querynickname"
+	// ThirdPartyUploadAuthMaterial 小程序认证上传补充材料
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/weapp-wxverify/api_secwxaapi_uploadauthmaterial.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadAuthMaterial).SendFile(data).Bind(&resp).Upload(ctx)
+	// data: MediaUploadReq, resp: ThirdPartyUploadAuthMaterialResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18，支持PNG/JPEG/JPG/GIF格式，不超过2M
+	ThirdPartyUploadAuthMaterial MpApi = "wxa/sec/uploadauthmaterial"
+	// ThirdPartyWxaAuth 小程序认证（支持创建认证任务和打回重审）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/weapp-wxverify/api_secwxaapi_wxaauth.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyWxaAuth).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyWxaAuthData, resp: ThirdPartyWxaAuthResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18，认证任务需24小时内完成授权与支付
+	ThirdPartyWxaAuth MpApi = "wxa/sec/wxaauth"
+	// ThirdPartyQueryAuthProgress 小程序认证进度查询
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/weapp-wxverify/api_secwxaapi_queryauth.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyQueryAuthProgress).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyQueryAuthProgressData, resp: ThirdPartyQueryAuthProgressResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18
+	ThirdPartyQueryAuthProgress MpApi = "wxa/sec/queryauth"
+	// ThirdPartyWxaReauth 小程序认证重新提审（认证打回后重新提交审核）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/weapp-wxverify/api_secwxaapi_reauth.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyWxaReauth).SendData(data).Bind(&resp).Do(ctx)
+	// data: ThirdPartyWxaAuthData, resp: ThirdPartyWxaAuthResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18，taskid为必填，仅当apply_status=3(打回重填)时可调用
+	ThirdPartyWxaReauth MpApi = "wxa/sec/reauth"
+	// ThirdPartyAuthIdentityTree 查询个人认证身份选项列表
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/weapp-wxverify/api_secwxaapi_authidentitytree.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyAuthIdentityTree).Bind(&resp).Do(ctx)
+	// resp: ThirdPartyAuthIdentityTreeResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18，GET请求，无请求体
+	ThirdPartyAuthIdentityTree MpApi = "wxa/sec/authidentitytree"
 	// ThirdPartySetHeadImage 修改小程序头像
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_setheadimage.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartySetHeadImage).SendData(data).Do(ctx)
@@ -110,8 +152,8 @@ const (
 	ThirdPartyGetPrivacySetting MpApi = "cgi-bin/component/getprivacysetting"
 	// ThirdPartyUploadPrivacySetting 上传自定义小程序用户隐私保护指引（txt文件）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/privacy-management/api_uploadprivacysetting.html
-	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadPrivacySetting).SendFile("file", "privacy.txt").Bind(&resp).Do(ctx)
-	// resp: ThirdPartyUploadPrivacySettingResp
+	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadPrivacySetting).SendData(data).Bind(&resp).Upload(ctx)
+	// data: ThirdPartyUploadPrivacySettingReq , resp: ThirdPartyUploadPrivacySettingResp
 	ThirdPartyUploadPrivacySetting MpApi = "cgi-bin/component/uploadprivacyextfile"
 	// ThirdPartySetPrivacySetting 设置小程序用户隐私保护指引
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/privacy-management/api_setprivacysetting.html
@@ -190,8 +232,8 @@ const (
 	ThirdPartySubmitAuthAndIcp MpApi = "wxa/sec/submit_auth_and_icp"
 	// ThirdPartyUploadIcpMedia 上传小程序备案媒体材料（multipart/form-data格式）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record/api_uploadicpmedia.html
-	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadIcpMedia).SendFile("media", "test.jpg").SendField("type", "image").SendField("icp_order_field", "icp_subject.principal_info.certificate_photo_front").Bind(&resp).Do(ctx)
-	// resp: ThirdPartyUploadIcpMediaResp
+	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadIcpMedia).SendData(data).Bind(&resp).Upload(ctx)
+	// data: ThirdPartyUploadIcpMediaReq, resp: ThirdPartyUploadIcpMediaResp
 	ThirdPartyUploadIcpMedia MpApi = "wxa/icp/upload_icp_media"
 	// ThirdPartyCancelApplyIcpFiling 撤回小程序备案申请（POST请求，无请求参数）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record/api_cancelapplyicpfiling.html
@@ -287,8 +329,8 @@ const (
 	ThirdPartyGetLatestAuditStatus MpApi = "wxa/get_latest_auditstatus"
 	// ThirdPartyUploadMediaToCodeAudit 上传提审素材（POST请求，multipart/form-data方式上传文件）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_uploadmediatocodeaudit.html
-	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadMediaToCodeAudit).File("media", filePath).Bind(&resp).Do(ctx)
-	// resp: ThirdPartyUploadMediaToCodeAuditResp
+	// 示例: a.NewMpReq(mp_api.ThirdPartyUploadMediaToCodeAudit).SendData(data).Bind(&resp).Upload(ctx)
+	// data: MediaUploadReq, resp: ThirdPartyUploadMediaToCodeAuditResp
 	ThirdPartyUploadMediaToCodeAudit MpApi = "wxa/uploadmedia"
 	// ThirdPartyGetCodePrivacyInfo 获取隐私接口检测结果（GET请求）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_getcodeprivacyinfo.html
@@ -479,6 +521,158 @@ type ThirdPartyCheckNickNameResp struct {
 	MpBaseResp
 	HitCondition bool   `json:"hit_condition"` // 是否命中关键字策略
 	Wording      string `json:"wording"`       // 命中关键字的说明描述
+}
+
+// ThirdPartySetNickNameData 设置小程序名称请求参数
+// 示例: ThirdPartySetNickNameData{NickName: "XXX公司", IdCard: "media_id", License: "media_id"}
+// 注：个人号需提供id_card，组织号需提供license，其他证明材料根据需要提供
+type ThirdPartySetNickNameData struct {
+	NickName          string `json:"nick_name"`            // 昵称，不支持包含"小程序"关键字的昵称
+	IdCard            string `json:"id_card"`              // 身份证照片mediaid，个人号必填
+	License           string `json:"license"`              // 组织机构代码证或营业执照mediaid，组织号必填
+	NamingOtherStuff1 string `json:"naming_other_stuff_1"` // 其他证明材料mediaid
+	NamingOtherStuff2 string `json:"naming_other_stuff_2"` // 其他证明材料mediaid
+	NamingOtherStuff3 string `json:"naming_other_stuff_3"` // 其他证明材料mediaid
+	NamingOtherStuff4 string `json:"naming_other_stuff_4"` // 其他证明材料mediaid
+	NamingOtherStuff5 string `json:"naming_other_stuff_5"` // 其他证明材料mediaid
+}
+
+// ThirdPartySetNickNameResp 设置小程序名称响应
+// 注：若接口未返回audit_id，说明名称已直接设置成功，无需审核
+type ThirdPartySetNickNameResp struct {
+	MpBaseResp
+	Wording string `json:"wording"`  // 材料说明
+	AuditID int64  `json:"audit_id"` // 审核单id，用于查询改名审核状态
+}
+
+// ThirdPartyGetNickNameStatusData 查询小程序名称审核状态请求参数
+// 示例: ThirdPartyGetNickNameStatusData{AuditID: 12345}
+type ThirdPartyGetNickNameStatusData struct {
+	AuditID int64 `json:"audit_id"` // 审核单id，由设置名称接口返回
+}
+
+// ThirdPartyGetNickNameStatusResp 查询小程序名称审核状态响应
+// audit_stat枚举: 1=审核中, 2=审核失败, 3=审核成功
+type ThirdPartyGetNickNameStatusResp struct {
+	MpBaseResp
+	NickName   string `json:"nickname"`    // 审核昵称
+	AuditStat  int    `json:"audit_stat"`  // 审核状态（1：审核中，2：审核失败，3：审核成功）
+	FailReason string `json:"fail_reason"` // 失败原因
+	CreateTime int64  `json:"create_time"` // 审核提交时间
+	AuditTime  int64  `json:"audit_time"`  // 审核完成时间
+}
+
+// ThirdPartyUploadAuthMaterialResp 小程序认证上传补充材料响应
+type ThirdPartyUploadAuthMaterialResp struct {
+	MpBaseResp
+	MediaID string `json:"mediaid"` // 媒体id
+}
+
+// ThirdPartyWxaAuthContactInfo 小程序认证联系人信息
+type ThirdPartyWxaAuthContactInfo struct {
+	Name   string `json:"name"`   // 认证联系人姓名
+	Email  string `json:"email"`  // 认证联系人邮箱
+	Mobile string `json:"mobile"` // 认证联系人手机号，仅打回重填时可填写
+}
+
+// ThirdPartyWxaAuthElectronicInvoice 电子发票开票信息（invoice_type=2时必填）
+type ThirdPartyWxaAuthElectronicInvoice struct {
+	ID   string `json:"id"`   // 纳税识别号（15位、17、18或20位）
+	Desc string `json:"desc"` // 发票备注（选填）
+}
+
+// ThirdPartyWxaAuthVatInvoice 增值税专票（数电类型）开票信息（invoice_type=4时必填）
+type ThirdPartyWxaAuthVatInvoice struct {
+	EnterprisePhone   string `json:"enterprise_phone"`   // 企业电话（必填）
+	ID                string `json:"id"`                 // 纳税识别号（15位、17、18或20位）（必填）
+	EnterpriseAddress string `json:"enterprise_address"` // 企业注册地址（必填）
+	BankName          string `json:"bank_name"`          // 企业开户银行（选填）
+	BankAccount       string `json:"bank_account"`       // 企业银行账号（选填）
+	Desc              string `json:"desc"`               // 发票备注（选填）
+}
+
+// ThirdPartyWxaAuthInvoiceInfo 小程序认证发票信息
+// invoice_type枚举: 1=不开发票, 2=电子发票, 4=增值税专票（数电类型）
+type ThirdPartyWxaAuthInvoiceInfo struct {
+	InvoiceType int                                 `json:"invoice_type"` // 发票类型（1：不开发票，2：电子发票，4：增值税专票（数电类型））
+	Electronic  *ThirdPartyWxaAuthElectronicInvoice `json:"electronic"`   // 电子发票开票信息（invoice_type=2时必填）
+	Vat         *ThirdPartyWxaAuthVatInvoice        `json:"vat"`          // 增值税专票（数电类型）开票信息（invoice_type=4时必填）
+}
+
+// ThirdPartyWxaAuthData 小程序认证请求参数
+// customer_type枚举: 1=企业, 12=个体工商户, 15=个人
+// account_name_type枚举: 1=基于自选词汇命名, 2=基于商标命名
+// pay_type枚举: 1=消耗服务商预购包, 2=小程序开发者自行支付
+// 示例: ThirdPartyWxaAuthData{CustomerType: 1, TaskID: "", AccountName: "小程序名称", AccountNameType: 1, PayType: 1, ThirdPartyPhone: "13800138000", ContactInfo: &ThirdPartyWxaAuthContactInfo{Name: "张三", Email: "zhangsan@example.com"}}
+type ThirdPartyWxaAuthData struct {
+	CustomerType        int                           `json:"customer_type"`        // 企业为1，个体工商户为12，个人是15
+	TaskID              string                        `json:"taskid"`               // 认证任务id，打回重审调用reauth时为必填
+	ContactInfo         *ThirdPartyWxaAuthContactInfo `json:"contact_info"`         // 联系人信息（必填）
+	InvoiceInfo         *ThirdPartyWxaAuthInvoiceInfo `json:"invoice_info"`         // 发票信息（服务商代缴模式不需要）
+	Qualification       string                        `json:"qualification"`        // 主体资质材料media_id，非个人类型必填
+	QualificationOther  []string                      `json:"qualification_other"`  // 主体资质其他证明材料media_id，最多上传10张
+	AccountName         string                        `json:"account_name"`         // 小程序账号名称（必填）
+	AccountNameType     int                           `json:"account_name_type"`    // 小程序账号名称命名类型（1：基于自选词汇命名，2：基于商标命名）
+	AccountSupplemental []string                      `json:"account_supplemental"` // 名称命中关键词-补充材料media_id，支持上传多张
+	PayType             int                           `json:"pay_type"`             // 支付方式（1：消耗服务商预购包，2：小程序开发者自行支付）
+	AuthIdentification  string                        `json:"auth_identification"`  // 认证类型为个人类型时可以选择要认证的身份
+	AuthIdentMaterial   []string                      `json:"auth_ident_material"`  // 身份证明材料media_id，填了auth_identification则必填
+	ThirdPartyPhone     string                        `json:"third_party_phone"`    // 第三方联系电话（必填）
+	ServiceAppID        string                        `json:"service_appid"`        // 服务商代缴模式时必填，服务市场appid
+}
+
+// ThirdPartyWxaAuthResp 小程序认证响应
+type ThirdPartyWxaAuthResp struct {
+	MpBaseResp
+	TaskID  string `json:"taskid"`   // 认证任务id
+	AuthURL string `json:"auth_url"` // 小程序管理员授权链接
+}
+
+// ThirdPartyQueryAuthProgressData 小程序认证进度查询请求参数
+// 示例: ThirdPartyQueryAuthProgressData{TaskID: "faa609b8c4524a19bc9bb6cf9edfa3b5"}
+type ThirdPartyQueryAuthProgressData struct {
+	TaskID string `json:"taskid"` // 认证任务id
+}
+
+// ThirdPartyQueryAuthProgressResp 小程序认证进度查询响应
+// task_status枚举: 0=初始状态, 1=任务超时(24小时内有效), 2=用户授权拒绝, 3=用户授权同意,
+// 4=发起人脸流程, 5=人脸认证失败, 6=人脸认证ok, 7=人脸认证后已提交手机号码下发验证码,
+// 8=手机验证失败, 9=手机验证成功, 11=创建认证审核单失败, 12=创建认证审核单成功, 14=验证失败, 15=等待支付
+// apply_status枚举: 0=审核单不存在, 1=待支付, 2=审核中, 3=打回重填, 4=认证通过, 5=认证最终失败(不能再修改)
+type ThirdPartyQueryAuthProgressResp struct {
+	MpBaseResp
+	TaskStatus   int    `json:"task_status"`   // 当前任务流程的状态码
+	AuthURL      string `json:"auth_url"`      // 小程序管理员授权链接
+	ApplyStatus  int    `json:"apply_status"`  // 审核单状态
+	OrderID      int64  `json:"orderid"`       // 小程序后台展示的认证订单号
+	AppID        string `json:"appid"`         // 小程序appid
+	RefillReason string `json:"refill_reason"` // 审核单被打回重填(apply_status=3)时有效
+	FailReason   string `json:"fail_reason"`   // 审核最终失败的原因(apply_status=5)时有效
+}
+
+// ThirdPartyAuthIdentityLeafInfo 个人认证身份叶节点信息（职业认证材料要求）
+type ThirdPartyAuthIdentityLeafInfo struct {
+	Requirement string `json:"requirement"` // 认证材料要求说明
+}
+
+// ThirdPartyAuthIdentityTreeNode 个人认证身份树节点（递归结构）
+type ThirdPartyAuthIdentityTreeNode struct {
+	Name     string                            `json:"name"`      // 节点名称
+	NodeID   int                               `json:"node_id"`   // 节点id
+	NodeList []*ThirdPartyAuthIdentityTreeNode `json:"node_list"` // 子节点列表（非叶节点时有值）
+	LeafInfo *ThirdPartyAuthIdentityLeafInfo   `json:"leaf_info"` // 叶节点信息（叶节点时有值）
+}
+
+// ThirdPartyAuthIdentityTreeRootInfo 个人认证身份树根节点信息
+type ThirdPartyAuthIdentityTreeRootInfo struct {
+	Type int `json:"type"` // 类型
+}
+
+// ThirdPartyAuthIdentityTreeResp 查询个人认证身份选项列表响应
+type ThirdPartyAuthIdentityTreeResp struct {
+	MpBaseResp
+	IdentityTreeList []*ThirdPartyAuthIdentityTreeNode   `json:"identity_tree_list"` // 职业树列表
+	RootInfo         *ThirdPartyAuthIdentityTreeRootInfo `json:"root_info"`          // 根节点信息
 }
 
 // ThirdPartySetHeadImageData 修改小程序头像请求参数
@@ -712,6 +906,11 @@ type ThirdPartyGetPrivacySettingResp struct {
 	OwnerSetting       *ThirdPartyPrivacyOwnerSetting `json:"owner_setting"`         // 收集方信息配置
 	PrivacyDesc        *ThirdPartyPrivacyDesc         `json:"privacy_desc"`          // 用户信息类型描述
 	SdkPrivacyInfoList []ThirdPartySdkPrivacyInfo     `json:"sdk_privacy_info_list"` // 第三方SDK信息
+}
+
+// ThirdPartyUploadPrivacySettingReq 上传自定义小程序用户隐私保护指引请求
+type ThirdPartyUploadPrivacySettingReq struct {
+	File MediaFieldItem `form:"file" field:"file"` // 只支持传txt文件
 }
 
 // ThirdPartyUploadPrivacySettingResp 上传自定义小程序用户隐私保护指引响应
@@ -1084,12 +1283,19 @@ type ThirdPartyIcpMaterials struct {
 	HoldingCertificatePhoto          []string `json:"holding_certificate_photo"`          // 手持证件照media_id（最多1个）
 }
 
-// ThirdPartyUploadIcpMediaResp 上传小程序备案媒体材料响应
+// ThirdPartyUploadIcpMediaReq 上传小程序备案媒体材料请求
+type ThirdPartyUploadIcpMediaReq struct {
+	Type            string         `form:"type"`
+	CertificateType int            `form:"certificate_type,omitempty"`
+	IcpOrderField   string         `form:"icp_order_field"`
+	Media           MediaFieldItem `form:"media" field:"file"`
+}
+
 type ThirdPartyUploadIcpMediaResp struct {
 	MpBaseResp
-	Type      string `json:"type"`       // 媒体材料类型（image/video）
-	MediaID   string `json:"media_id"`   // 媒体id
-	CreatedAt int64  `json:"created_at"` // 创建时间（UNIX时间戳）
+	Type      string `json:"type"`
+	MediaId   string `json:"media_id"`
+	CreatedAt int64  `json:"created_at"`
 }
 
 // ThirdPartyApplyIcpFilingData 申请小程序备案请求参数（复用已有的主体信息、小程序信息和材料结构体）

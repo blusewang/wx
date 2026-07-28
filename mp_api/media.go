@@ -1,5 +1,7 @@
 package mp_api
 
+import "io"
+
 type MediaUploadImgRes struct {
 	MpBaseResp
 	Url string `json:"url"`
@@ -10,7 +12,14 @@ type MediaUploadQuery struct {
 }
 type MediaUploadRes struct {
 	MpBaseResp
-	Type      string `json:"type"`
-	MediaId   string `json:"media_id"`
-	CreatedAt int64  `json:"created_at"`
+	MediaId string `json:"media_id"`
+}
+
+type MediaUploadReq struct {
+	Media MediaFieldItem `form:"media" field:"file"`
+}
+
+type MediaFieldItem struct {
+	Reader   io.Reader
+	FileName string
 }
