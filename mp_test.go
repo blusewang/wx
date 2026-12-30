@@ -1,6 +1,7 @@
 package wx
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/url"
@@ -24,6 +25,7 @@ func TestMpAccount_NewMpReq(t *testing.T) {
 }
 
 func TestMp_ShortUrl(t *testing.T) {
+	t.Skip("legacy live WeChat short-url sample")
 	log.SetFlags(log.Ltime | log.Lshortfile)
 	var a = MpAccount{
 		AppId:       "wx20a7b1888ed3de1b",
@@ -35,7 +37,7 @@ func TestMp_ShortUrl(t *testing.T) {
 	err := a.NewMpReq(mp_api.AccountShortUrl).SendData(&mp_api.AccountShortUrlData{
 		Action:  mp_api.ShortUrlAction,
 		LongUrl: "https://developers.weixin.qq.com/doc/offiaccount/Account_Management/URL_Shortener.html",
-	}).Bind(&rs).Do()
+	}).Bind(&rs).Do(context.Background())
 	if err != nil {
 		t.Error(err)
 	}

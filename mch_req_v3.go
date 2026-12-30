@@ -126,7 +126,8 @@ func (mr *mchReqV3) Upload(ctx context.Context, fileName string, raw []byte) (er
 	body.WriteString("\r\n")
 	body.WriteString(boundary)
 	body.WriteString(fmt.Sprintf("Content-Disposition: form-data; name=\"file\"; filename=\"%v\";\r\n", fileName))
-	body.WriteString(fmt.Sprintf("Content-Type: image/%v\r\n\r\n", path.Ext(fileName)))
+	ext := strings.TrimPrefix(strings.ToLower(path.Ext(fileName)), ".")
+	body.WriteString(fmt.Sprintf("Content-Type: image/%s\r\n\r\n", ext))
 	body.Write(raw)
 	body.WriteString("\r\n")
 	body.WriteString(fmt.Sprintf("--%v--\r\n", nonce))
@@ -145,7 +146,7 @@ func (mr *mchReqV3) Upload(ctx context.Context, fileName string, raw []byte) (er
 	if err = mr.sign(req, meta); err != nil {
 		return
 	}
-	req.Header.Set("Content-Type", "multipart/form-data")
+	req.Header.Set("Content-Type", fmt.Sprintf("multipart/form-data; boundary=%s", nonce))
 	// 网络操作
 	resp, err := client(ctx).Do(req)
 	if err != nil {
