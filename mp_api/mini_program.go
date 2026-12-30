@@ -15,9 +15,9 @@ type SnsJsCode2SessionQuery struct {
 
 type SnsJsCode2SessionRes struct {
 	MpBaseResp
-	OpenId     string `json:"openid"`
-	SessionKey string `json:"session_key"`
-	UnionId    string `json:"unionid"`
+	OpenId     string  `json:"openid"`
+	SessionKey string  `json:"session_key"`
+	UnionId    *string `json:"unionid"`
 }
 
 type WXACodeReqColor struct {

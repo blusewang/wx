@@ -185,11 +185,11 @@ const (
 	// 示例: a.NewMpReq(mp_api.ThirdPartyModifyServerDomain).SendData(data).Bind(&resp).Do(ctx)
 	// data: ThirdPartyModifyServerDomainData, resp: ThirdPartyModifyServerDomainResp
 	ThirdPartyModifyServerDomain MpApi = "wxa/modify_domain"
-	// ThirdPartyModifyJumpDomain 配置小程序业务域名（支持add/delete/set/get操作）
+	// ThirdPartyModifyWebviewDomain 配置小程序业务域名（支持add/delete/set/get操作）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_modifyjumpdomain.html
-	// 示例: a.NewMpReq(mp_api.ThirdPartyModifyJumpDomain).SendData(data).Do(ctx)
-	// data: ThirdPartyModifyJumpDomainData
-	ThirdPartyModifyJumpDomain MpApi = "wxa/setwebviewdomain"
+	// 示例: a.NewMpReq(mp_api.ThirdPartyModifyWebviewDomain).SendData(data).Do(ctx)
+	// data: ThirdPartyModifyWebviewDomainData
+	ThirdPartyModifyWebviewDomain MpApi = "wxa/setwebviewdomain"
 	// ThirdPartyModifyServerDomainDirectly 快速配置小程序服务器域名（支持add/delete/set/get操作，无需先配置到第三方平台）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_modifyserverdomaindirectly.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartyModifyServerDomainDirectly).SendData(data).Do(ctx)
@@ -198,7 +198,7 @@ const (
 	// ThirdPartyModifyJumpDomainDirectly 快速配置小程序业务域名（支持add/delete/set/get操作，无需先配置到第三方平台）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_modifyjumpdomaindirectly.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartyModifyJumpDomainDirectly).SendData(data).Bind(&resp).Do(ctx)
-	// data: ThirdPartyModifyJumpDomainData, resp: ThirdPartyModifyJumpDomainDirectlyResp
+	// data: ThirdPartyModifyWebviewDomainData, resp: ThirdPartyModifyJumpDomainDirectlyResp
 	ThirdPartyModifyJumpDomainDirectly MpApi = "wxa/setwebviewdomain_directly"
 	// ThirdPartySetPrefetchDomain 设置DNS预解析域名
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_setprefetchdomain.html
@@ -274,6 +274,12 @@ const (
 	// 示例: a.NewMpReq(mp_api.ThirdPartyQueryIcpSubjectTypes).Bind(&resp).Do(ctx)
 	// resp: ThirdPartyQueryIcpSubjectTypesResp
 	ThirdPartyQueryIcpSubjectTypes MpApi = "wxa/icp/query_icp_subject_types"
+	// ThirdPartyQueryIcpNrlxTypes 获取前置审批项类型（GET请求）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record/api_queryicpnrlxtypes.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyQueryIcpNrlxTypes).Bind(&resp).Do(ctx)
+	// resp: ThirdPartyQueryIcpNrlxTypesResp
+	// 注：本接口使用authorizer_access_token调用，权限集id为18、156，返回结果会不定期更新，切勿长期保存或硬编码
+	ThirdPartyQueryIcpNrlxTypes MpApi = "wxa/icp/query_icp_nrlx_types"
 	// ThirdPartyGetCodePage 获取已上传的代码页面列表（GET请求）
 	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_getcodepage.html
 	// 示例: a.NewMpReq(mp_api.ThirdPartyGetCodePage).Bind(&resp).Do(ctx)
@@ -342,6 +348,12 @@ const (
 	// 示例: a.NewMpReq(mp_api.ThirdPartyGetIllegalRecords).SendData(data).Bind(&resp).Do(ctx)
 	// data: ThirdPartyGetIllegalRecordsData, resp: ThirdPartyGetIllegalRecordsResp
 	ThirdPartyGetIllegalRecords MpApi = "wxa/getillegalrecords"
+	// ThirdPartyGetTemplateList 获取模板库中的模板列表（GET请求）
+	// 文档: https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/template-management/api_gettemplatelist.html
+	// 示例: a.NewMpReq(mp_api.ThirdPartyGetTemplateList).Query(query).Bind(&resp).Do(ctx)
+	// query: ThirdPartyGetTemplateListQuery, resp: ThirdPartyGetTemplateListResp
+	// 注：本接口仅支持第三方平台使用component_access_token调用，请求方式为GET（切勿使用POST）
+	ThirdPartyGetTemplateList MpApi = "wxa/gettemplatelist"
 )
 
 // ThirdPartyApiTokenReq 获取第三方平台component_access_token请求参数
@@ -457,9 +469,9 @@ type ThirdPartyJsCode2SessionQuery struct {
 // ThirdPartyJsCode2SessionResp 第三方平台代小程序登录响应
 type ThirdPartyJsCode2SessionResp struct {
 	MpBaseResp
-	SessionKey string `json:"session_key"` // 会话密钥
-	Unionid    string `json:"unionid"`     // 用户在开放平台的唯一标识符
-	Openid     string `json:"openid"`      // 用户唯一标识
+	SessionKey string  `json:"session_key"` // 会话密钥
+	Unionid    *string `json:"unionid"`     // 用户在开放平台的唯一标识符
+	Openid     string  `json:"openid"`      // 用户唯一标识
 }
 
 // ThirdPartyWxVerifyInfo 微信认证信息
@@ -958,8 +970,8 @@ type ThirdPartyGetEffectiveJumpDomainResp struct {
 
 // ThirdPartyPrefetchDnsDomainItem DNS预解析域名项
 type ThirdPartyPrefetchDnsDomainItem struct {
-	URL    string `json:"url"`    // 域名URL
-	Status int    `json:"status"` // 状态（0:正常）
+	URL    string `json:"url"`              // 域名URL
+	Status int    `json:"status,omitempty"` // 状态（0:正常）
 }
 
 // ThirdPartyGetPrefetchDomainResp 获取DNS预解析域名响应
@@ -1007,10 +1019,10 @@ type ThirdPartyModifyServerDomainResp struct {
 	NoIcpDomain            []string `json:"no_icp_domain"`           // 没有经过ICP备案的域名
 }
 
-// ThirdPartyModifyJumpDomainData 配置小程序业务域名请求参数
+// ThirdPartyModifyWebviewDomainData 配置小程序业务域名请求参数
 // action可选值: add(添加), delete(删除), set(覆盖), get(获取)
-// 示例: ThirdPartyModifyJumpDomainData{Action: "add", WebviewDomain: []string{"https://www.example.com"}}
-type ThirdPartyModifyJumpDomainData struct {
+// 示例: ThirdPartyModifyWebviewDomainData{Action: "add", WebviewDomain: []string{"https://www.example.com"}}
+type ThirdPartyModifyWebviewDomainData struct {
 	Action        string   `json:"action"`        // 操作类型（不传则默认将第三方平台登记的业务域名全部添加）
 	WebviewDomain []string `json:"webviewdomain"` // 小程序业务域名（action=get时不需要）
 }
@@ -1397,6 +1409,18 @@ type ThirdPartyQueryIcpSubjectTypesResp struct {
 	Items []ThirdPartyQueryIcpSubjectTypesItem `json:"items"` // 单位性质列表
 }
 
+// ThirdPartyQueryIcpNrlxTypesItem 前置审批项类型项
+type ThirdPartyQueryIcpNrlxTypesItem struct {
+	Type int    `json:"type"` // 前置审批项类型id
+	Name string `json:"name"` // 名称
+}
+
+// ThirdPartyQueryIcpNrlxTypesResp 获取前置审批项类型响应
+type ThirdPartyQueryIcpNrlxTypesResp struct {
+	MpBaseResp
+	Items []ThirdPartyQueryIcpNrlxTypesItem `json:"items"` // 前置审批项类型列表
+}
+
 // ThirdPartyGetCodePageResp 获取已上传的代码页面列表响应
 type ThirdPartyGetCodePageResp struct {
 	MpBaseResp
@@ -1560,4 +1584,51 @@ type ThirdPartyGetIllegalRecordsItem struct {
 type ThirdPartyGetIllegalRecordsResp struct {
 	MpBaseResp
 	Records []ThirdPartyGetIllegalRecordsItem `json:"records"` // 违规处罚记录列表
+}
+
+// ThirdPartyGetTemplateListQuery 获取模板库模板列表请求参数
+// template_type枚举: 0=普通模板, 1=标准模板；不填则返回全部
+// 示例: ThirdPartyGetTemplateListQuery{TemplateType: 1}
+// 示例(获取全部): ThirdPartyGetTemplateListQuery{}
+type ThirdPartyGetTemplateListQuery struct {
+	TemplateType int `url:"template_type"` // 模板类型（0=普通模板，1=标准模板，不填返回全部）
+}
+
+// ThirdPartyTemplateCategoryItem 模板类目信息（标准模板才有，普通模板为空数组）
+type ThirdPartyTemplateCategoryItem struct {
+	Address     string `json:"address"`      // 小程序页面路径（可通过getCodePage接口获得）
+	Tag         string `json:"tag"`          // 小程序标签，用空格分隔，至多10个，每个长度至多20
+	FirstClass  string `json:"first_class"`  // 一级类目名称（可通过getAllCategoryName接口获取）
+	SecondClass string `json:"second_class"` // 二级类目名称（可通过getAllCategoryName接口获取）
+	ThirdClass  string `json:"third_class"`  // 三级类目名称（可通过getAllCategoryName接口获取）
+	Title       string `json:"title"`        // 小程序页面标题，长度至多32
+	FirstID     int    `json:"first_id"`     // 一级类目id（可通过getAllCategoryName接口获取）
+	SecondID    int    `json:"second_id"`    // 二级类目id（可通过getAllCategoryName接口获取）
+	ThirdID     int    `json:"third_id"`     // 三级类目id（可通过getAllCategoryName接口获取）
+}
+
+// ThirdPartyTemplateItem 模板信息项
+// template_type枚举: 0=普通模板, 1=标准模板
+// audit_status枚举: 0=未提审核, 1=审核中, 2=审核驳回, 3=审核通过, 4=提审中, 5=提审失败（仅标准模板返回）
+type ThirdPartyTemplateItem struct {
+	CreateTime             int64                            `json:"create_time"`              // 开发者上传草稿时间戳
+	UserVersion            string                           `json:"user_version"`             // 版本号（开发者自定义字段）
+	UserDesc               string                           `json:"user_desc"`                // 版本描述（开发者自定义字段）
+	TemplateID             int                              `json:"template_id"`              // 模板id
+	DraftID                int                              `json:"draft_id"`                 // 草稿id
+	SourceMiniprogramAppid string                           `json:"source_miniprogram_appid"` // 开发小程序的appid
+	SourceMiniprogram      string                           `json:"source_miniprogram"`       // 开发小程序的名称
+	Developer              string                           `json:"developer"`                // 开发者
+	TemplateType           int                              `json:"template_type"`            // 模板类型（0=普通模板，1=标准模板）
+	CategoryList           []ThirdPartyTemplateCategoryItem `json:"category_list"`            // 标准模板的类目信息；普通模板为空数组
+	AuditScene             int                              `json:"audit_scene,omitempty"`    // 标准模板的场景标签；普通模板不返回该值
+	AuditStatus            int                              `json:"audit_status,omitempty"`   // 标准模板的审核状态；普通模板不返回该值
+	Reason                 string                           `json:"reason,omitempty"`         // 标准模板的审核驳回原因；普通模板不返回该值
+}
+
+// ThirdPartyGetTemplateListResp 获取模板库模板列表响应
+// 示例返回: ThirdPartyGetTemplateListResp{TemplateList: []ThirdPartyTemplateItem{...}}
+type ThirdPartyGetTemplateListResp struct {
+	MpBaseResp
+	TemplateList []ThirdPartyTemplateItem `json:"template_list"` // 模板信息列表
 }

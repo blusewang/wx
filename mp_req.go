@@ -238,19 +238,29 @@ func (mp *mpReq) Upload(ctx context.Context) (err error) {
 		return
 	}
 	resp, err := client(ctx).Post(apiUrl, w.FormDataContentType(), body)
-	defer resp.Body.Close()
 	if err != nil {
 		return
 	}
+	defer resp.Body.Close()
 	if mp.res == nil {
 		mp.res = &mp_api.MpBaseResp{}
 	}
 	if err = json.NewDecoder(resp.Body).Decode(mp.res); err != nil {
 		return
 	}
+	rv = reflect.ValueOf(mp.res).Elem()
+	for i := 0; i < rv.NumField(); i++ {
+		iv := rv.Field(i)
+		if iv.Type().String() == "mp_api.MpBaseResp" {
+			if iv.FieldByName("ErrCode").Int() != 0 {
+				err = errors.New(fmt.Sprintf("%v %v", iv.FieldByName("ErrCode").Int(), iv.FieldByName("ErrMsg").String()))
+				return
+			}
+		}
+	}
 	bs, has := mp.res.(*mp_api.MpBaseResp)
 	if has {
-		if bs.ErrCode > 0 {
+		if bs.ErrCode != 0 {
 			err = errors.New(fmt.Sprintf("%v %v", bs.ErrCode, bs.ErrMsg))
 		}
 	}
